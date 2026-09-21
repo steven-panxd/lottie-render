@@ -12,6 +12,7 @@
   <meta name="twitter:card" content="summary">
   <meta name="theme-color" content="#eef1f5">
   <!-- DISCOVERY -->
+  <!-- ANALYTICS -->
   <link rel="stylesheet" href="/demo.css">
   <script src="/demo.js" defer></script>
 </head>
@@ -114,7 +115,13 @@
         </details>
       </div>
     </section>
+    <section id="analytics-choice" class="analytics-choice" aria-label="Analytics preferences" hidden>
+      <p>Allow basic usage statistics? Google Analytics uses cookies to measure visits and conversion actions. We never send your animation, file name, or API key. <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google privacy policy</a>.</p>
+      <button type="button" id="analytics-accept">Allow analytics</button>
+      <button type="button" id="analytics-decline">No thanks</button>
+    </section>
     <footer class="site-footer">
+      <button type="button" id="analytics-settings" hidden>Analytics preferences</button>
       <span>Built by <a href="https://www.xuedo.ng/">Steven Pan</a></span>
       <a href="https://github.com/steven-panxd/lottie-render">Source code &amp; documentation</a>
     </footer>

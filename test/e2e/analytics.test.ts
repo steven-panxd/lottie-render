@@ -1,0 +1,53 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { chromium } from 'playwright';
+import request from 'supertest';
+import { buildTestApp } from './helpers/build-app';
+afterEach(() => vi.unstubAllEnvs());
+it('does not inject analytics without an ID and rejects invalid IDs', async () => {
+  vi.stubEnv('RENDER_PRESET', 'demo');
+  vi.stubEnv('GA4_MEASUREMENT_ID', '');
+  expect((await request(buildTestApp()).get('/')).text).not.toContain('src="/analytics.js"');
+  vi.stubEnv('GA4_MEASUREMENT_ID', 'bad"id');
+  expect(() => buildTestApp()).toThrow('GA4_MEASUREMENT_ID');
+});
+it('gates analytics on consent, strips sensitive fields, and preserves rendering', async () => {
+  vi.stubEnv('RENDER_PRESET', 'demo');
+  vi.stubEnv('API_KEY', '');
+  vi.stubEnv('GA4_MEASUREMENT_ID', 'G-TEST12345');
+  const server = buildTestApp().listen(0, '127.0.0.1');
+  await new Promise<void>(resolve => server.once('listening', resolve));
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    let tags = 0;
+    await page.route('https://www.googletagmanager.com/**', route => { tags++; return route.fulfill({ body: '', contentType: 'application/javascript' }); });
+    const url = `http://127.0.0.1:${(server.address() as {port:number}).port}/?secret=private&utm_source=github#private`;
+    await page.goto(url);
+    await page.locator('#analytics-decline').click();
+    await page.reload();
+    expect(tags).toBe(0);
+    expect(await page.locator('#analytics-choice').isVisible()).toBe(false);
+    await page.locator('#analytics-settings').click();
+    await page.locator('#analytics-accept').click();
+    await page.waitForFunction(() => !!(window as any).dataLayer);
+    await page.waitForFunction(() => !(document.getElementById('render') as HTMLButtonElement).disabled);
+    await page.locator('#render').click();
+    await page.locator('#download').waitFor({ state: 'visible' });
+    const download = page.waitForEvent('download');
+    await page.locator('#download').click();
+    await download;
+    const data = await page.evaluate(() => (window as any).dataLayer);
+    expect(data.filter((v:any[]) => v[1] === 'page_view')).toHaveLength(1);
+    for (const name of ['render_start', 'render_success', 'download_click']) expect(data.some((v:any[]) => v[1] === name)).toBe(true);
+    expect(JSON.stringify(data)).not.toMatch(/private|sample\.json|blob:/);
+    expect(JSON.stringify(data)).toContain('utm_source=github');
+    expect(tags).toBe(1);
+    await page.locator('#analytics-settings').click();
+    await page.locator('#analytics-decline').click();
+    const length = await page.evaluate(() => (window as any).dataLayer.length);
+    await page.evaluate(() => (window as any).demoAnalytics('render_start', { file_name: 'private' }));
+    expect(await page.evaluate(() => (window as any).dataLayer.length)).toBe(length);
+    await page.reload();
+    expect(tags).toBe(1);
+  } finally { await browser.close(); await new Promise<void>(resolve => server.close(() => resolve())); }
+});

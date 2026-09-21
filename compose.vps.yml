@@ -8,6 +8,7 @@ services:
       PORT: "3000"
       RENDER_PRESET: demo
       PUBLIC_URL: https://${DEMO_HOST:?Set the demo hostname}
+      GA4_MEASUREMENT_ID: ${GA4_MEASUREMENT_ID:-}
       MAX_CONCURRENT_RENDERS: "1"
       MAX_UPLOAD_BYTES: "2097152"
       MAX_DIMENSION: "512"

@@ -1,4 +1,6 @@
 const el = id => document.getElementById(id);
+let inputKind = 'sample';
+const track = (name, params) => window.demoAnalytics?.(name, params);
 let selected, config, controller, videoUrl, animationData;
 let previewReady = false, playing = false, converting = false, selecting = false;
 let selectionVersion = 0, duration = 0;
@@ -52,6 +54,7 @@ async function select(file, sample = false) {
     const seconds = (data.op - data.ip) / data.fr;
     if (seconds > config.maxDuration) throw Error(`Choose an animation no longer than ${config.maxDuration} seconds.`);
     selected = file;
+    inputKind = sample ? 'sample' : 'upload';
     animationData = data;
     duration = seconds;
     clearVideo();
@@ -137,6 +140,9 @@ async function convert() {
   if (!config || converting || selecting) return;
   if (!selected) { message('Choose a JSON file first.', true); return; }
   converting = true;
+  const started = performance.now();
+  let httpStatus = 0;
+  track('render_start', { input_kind: inputKind });
   controller = new AbortController();
   controls();
   message('Rendering on the server. You can cancel at any time.');
@@ -147,12 +153,14 @@ async function convert() {
     const headers = {};
     if (el('key').value) headers['X-API-Key'] = el('key').value;
     const response = await fetch('/api/render', { method: 'POST', body: data, headers, signal: controller.signal });
+    httpStatus = response.status;
     if (!response.ok) {
       let detail;
       try { detail = await response.json(); } catch {}
       throw Error(detail?.error || `Conversion failed (${response.status}). Please try again.`);
     }
     videoUrl = URL.createObjectURL(await response.blob());
+    track('render_success', { input_kind: inputKind, duration_ms: Math.round(performance.now() - started) });
     send('pause');
     setPlaying(false);
     el('play').disabled = true;
@@ -173,6 +181,7 @@ async function convert() {
     const seconds = Number(response.headers.get('X-Render-Duration')) / 1000;
     message(`Done in ${seconds.toFixed(1)}s. Your MP4 is ready.`);
   } catch (error) {
+    track(error.name === 'AbortError' ? 'render_cancel' : 'render_failure', { input_kind: inputKind, http_status: httpStatus });
     message(error.name === 'AbortError' ? 'Conversion cancelled. You can try again.' : error.message, error.name !== 'AbortError');
   } finally { controller = undefined; converting = false; controls(); }
 }
@@ -186,3 +195,5 @@ fetch('/api/config').then(response => {
   controls();
   await loadSample();
 }).catch(error => message(error.message, true));
+
+el('download').addEventListener('click', () => track('download_click', { input_kind: inputKind }));

@@ -15,6 +15,10 @@ function publicUrl(): string | undefined {
 export function serveDemoPages(app: Express) {
   const url = publicUrl();
   const settings = getSettings();
+  const measurementId = process.env.GA4_MEASUREMENT_ID || '';
+  if (measurementId && !/^G-[A-Z0-9]+$/.test(measurementId)) {
+    throw new Error('GA4_MEASUREMENT_ID must be a GA4 ID such as G-XXXXXXXXXX');
+  }
   const escape = (value: string) => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]!));
   const schema = {
     '@context': 'https://schema.org', '@type': 'WebApplication', name: 'lottie-render',
@@ -28,6 +32,7 @@ export function serveDemoPages(app: Express) {
     ? `<link rel="canonical" href="${escape(url)}">\n<meta property="og:url" content="${escape(url)}">`
     : '<meta name="robots" content="noindex">';
   const html = fs.readFileSync(path.resolve(__dirname, '../../public/index.html'), 'utf8')
+    .replace('<!-- ANALYTICS -->', measurementId ? `<meta name="ga4-id" content="${measurementId}"><script src="/analytics.js" defer></script>` : '')
     .replace('<!-- DISCOVERY -->', `${discovery}\n<script type="application/ld+json">${JSON.stringify(schema).replace(/</g, '\\u003c')}</script>`)
     .replace(/{{MAX_UPLOAD_MIB}}/g, String(settings.maxUploadBytes / 1048576))
     .replace(/{{MAX_DURATION}}/g, String(settings.maxDuration))
