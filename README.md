@@ -8,7 +8,7 @@
 [![npm version](https://img.shields.io/npm/v/lottie-render.svg)](https://www.npmjs.com/package/lottie-render)
 [![license](https://img.shields.io/npm/l/lottie-render.svg)](LICENSE)
 
-[Try online](#try-online-no-installation) · [Quick start](#quick-start) · [Run the demo](#run-the-included-demo) · [HTTP API](docs/http-api.md) · [Benchmarks](docs/benchmarks.md) · [简体中文](README.zh-CN.md)
+[Try online](#try-online-no-installation) · [Quick start](#quick-start) · [Run the demo](#run-the-included-demo) · [GitHub Actions](examples/github-actions/README.md) · [HTTP API](docs/http-api.md) · [Benchmarks](docs/benchmarks.md) · [简体中文](README.zh-CN.md)
 
 Turn After Effects / bodymovin JSON into a video you can download, share, or pass to another video-processing step. Call `renderLottie()` from your application, or deploy one renderer for services written in different languages.
 
@@ -23,6 +23,10 @@ Open **[lottie.xuedo.ng](https://lottie.xuedo.ng/)**, choose a Lottie JSON file 
 The shared demo accepts self-contained JSON with embedded assets: **2 MiB per file, 10 seconds maximum, up to 512 px and 30 FPS**. It preserves the source duration when reducing the frame rate. External asset URLs are blocked. Only one conversion runs at a time, with five admitted attempts per IP per minute; retry later if the service is busy or rate-limited. Temporary files are cleaned up after transfer or failure.
 
 For automation or application integration, run your own instance instead of depending on the shared demo endpoint. See [demo configuration](docs/demo.md) or [deploy on an existing VPS](docs/vps.md). The latter also documents the opt-in live browser E2E check.
+
+## Automate with GitHub Actions
+
+Commit Lottie JSON files and get downloadable MP4 videos from a workflow run—no server or API key required. The [copyable GitHub Actions example](examples/github-actions/README.md) includes a sample animation, locked npm dependencies, output verification, and 7-day download artifacts.
 
 ## When to use it
 

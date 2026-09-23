@@ -1,0 +1,7 @@
+{
+  "name": "lottie-render-actions-example",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": { "render": "node render.cjs" },
+  "dependencies": { "lottie-render": "1.1.0" }
+}

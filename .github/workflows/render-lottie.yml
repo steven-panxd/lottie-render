@@ -1,0 +1,61 @@
+name: Render Lottie to MP4
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'examples/github-actions/**'
+      - '.github/workflows/render-lottie.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: render-lottie-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: examples/github-actions
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: examples/github-actions/package-lock.json
+      - name: Install the published renderer
+        run: npm ci --ignore-scripts --omit=optional
+      - name: Install Chromium and system dependencies
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Install FFmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+      - name: Check runtime
+        run: npx --no-install lottie-render doctor
+      - name: Render animations and verify MP4 files
+        run: npm run render
+      - name: Upload videos
+        id: videos
+        uses: actions/upload-artifact@v4
+        with:
+          name: lottie-mp4
+          path: examples/github-actions/videos/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+      - name: Add download link to run summary
+        env:
+          ARTIFACT_URL: ${{ steps.videos.outputs.artifact-url }}
+        run: |
+          printf '### Lottie videos\n\n[Download MP4 files and manifest](%s)\n\nArtifacts are retained for 7 days. GitHub sign-in is required.\n' "$ARTIFACT_URL" >> "$GITHUB_STEP_SUMMARY"

@@ -174,3 +174,9 @@ npm test
 ## 许可证
 
 [MIT](LICENSE)
+
+## 用 GitHub Actions 自动生成 MP4
+
+提交 Lottie JSON 后自动转换为 MP4，无需服务器或 API key。[完整示例与复制步骤](examples/github-actions/README.md)包含示例动画、锁定的 npm 依赖、视频验证和保留 7 天的下载产物。
+
+Fork 后启用 Actions，在 **Render Lottie to MP4 → Run workflow** 手动运行；或将 JSON 提交到 `examples/github-actions/animations/` 触发自动转换。运行成功后，在 **Artifacts** 下载 `lottie-mp4`（需要登录 GitHub）。已有仓库只需复制示例目录和 `.github/workflows/render-lottie.yml`，默认分支不是 `main` 时修改分支配置。
